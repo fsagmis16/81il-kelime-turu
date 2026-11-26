@@ -17,20 +17,28 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Find and extract project ZIP
+        shell: bash
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" -print -quit)
           if [ -z "$ZIP_FILE" ]; then
-            echo "Repository root does not contain a ZIP file."
+            echo "ZIP file not found"
             exit 1
           fi
           mkdir -p extracted
           unzip -q "$ZIP_FILE" -d extracted
           PROJECT_FILE=$(find extracted -name settings.gradle.kts -print -quit)
           if [ -z "$PROJECT_FILE" ]; then
-            echo "settings.gradle.kts not found in ZIP."
+            echo "Android project not found"
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
+
+      - name: Fix Kotlin JVM target
+        shell: bash
+        run: |
+          FILE="$PROJECT_DIR/app/build.gradle.kts"
+          sed -i '/kotlinOptions { jvmTarget = "17" }/d' "$FILE"
+          printf '\nkotlin {\n    compilerOptions {\n        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)\n    }\n}\n' >> "$FILE"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
